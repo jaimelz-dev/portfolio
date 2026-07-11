@@ -29,8 +29,12 @@ model User {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
-  accounts Account[]
-  sessions Session[]
+  accounts        Account[]
+  sessions        Session[]
+  projectRequests ProjectRequest[]
+  projects        Project[]
+  messages        Message[]
+  rewardAccount   RewardAccount?
 }
 
 model Permission {
@@ -101,4 +105,106 @@ model VerificationToken {
   createdAt  DateTime @default(now())
 
   @@unique([identifier, token])
+}
+
+enum ProjectStatus {
+  PENDING
+  REVIEWING
+  ACCEPTED
+  REJECTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model ProjectRequest {
+  id            String        @id @default(cuid())
+  clientId      String
+  weeks         Int?
+  hoursPerWeek  Int?
+  totalHours    Int?
+  basePrice     Decimal       @db.Decimal(10, 2)
+  finalPrice    Decimal       @db.Decimal(10, 2)
+  status        ProjectStatus @default(PENDING)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  client  User     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  project Project?
+
+  @@index([clientId])
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  requestId   String   @unique
+  clientId    String
+  hoursWorked Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  request      ProjectRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  client       User           @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  conversation Conversation?
+  pointsLedger PointsLedger[]
+
+  @@index([clientId])
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  projectId String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages Message[]
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  authorId       String
+  content        String   @db.Text
+  read           Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author       User         @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([conversationId])
+  @@index([authorId])
+}
+
+model RewardAccount {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pointsLedger PointsLedger[]
+}
+
+model PointsLedger {
+  id              String   @id @default(cuid())
+  rewardAccountId String
+  delta           Int
+  reason          String
+  projectId       String?
+  createdAt       DateTime @default(now())
+
+  rewardAccount RewardAccount @relation(fields: [rewardAccountId], references: [id], onDelete: Cascade)
+  project       Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@index([rewardAccountId])
+  @@index([projectId])
+}
+
+model SystemConfig {
+  id            String   @id @default("default")
+  hourlyRate    Decimal  @db.Decimal(10, 2)
+  margin        Decimal  @db.Decimal(10, 2)
+  discountTiers Json
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }
