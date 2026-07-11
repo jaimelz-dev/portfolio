@@ -261,12 +261,21 @@ export function buildSampleMessages(
   });
 }
 
+/**
+ * Pairs each reward account with the project owned by that SAME client (via
+ * `clientId`), never by array position — a client with no accepted request
+ * has no project and its ledger entry gets `projectId: null` (see RELY-001:
+ * the previous index-based pairing leaked an unrelated client's project
+ * whenever more than one request was ACCEPTED).
+ */
 export function buildPointsLedger(
   rewardAccounts: SeedRewardAccount[],
   projects: SeedProject[],
 ): SeedPointsLedgerEntry[] {
+  const projectByClientId = new Map(projects.map((project) => [project.clientId, project]));
+
   return rewardAccounts.map((account, index) => {
-    const project = projects[index] ?? null;
+    const project = projectByClientId.get(account.userId) ?? null;
 
     return {
       id: `demo-points-ledger-${index + 1}`,

@@ -203,3 +203,41 @@ describe("sample graph builders (requests, projects, conversations, messages, re
     expect(second).toEqual(first);
   });
 });
+
+describe("buildPointsLedger", () => {
+  it("pairs each ledger entry's projectId only with a project owned by the same client as its reward account (RELY-001)", () => {
+    // 5 clients cycle through ACCEPTED/PENDING/REVIEWING statuses, yielding
+    // 2+ ACCEPTED requests (and therefore 2+ projects) — the minimum needed
+    // to expose an array-position pairing defect, since a single project
+    // would trivially "match" any index-based pairing.
+    const clients = buildDemoClients(5);
+    const requests = buildSampleProjectRequests(clients);
+    const projects = buildSampleProjects(requests);
+    const rewardAccounts = buildRewardAccounts(clients);
+
+    const acceptedCount = requests.filter((request) => request.status === "ACCEPTED").length;
+    expect(acceptedCount).toBeGreaterThan(1);
+
+    const ledger = buildPointsLedger(rewardAccounts, projects);
+
+    const accountByRewardAccountId = new Map(
+      rewardAccounts.map((account) => [account.id, account]),
+    );
+    const projectById = new Map(projects.map((project) => [project.id, project]));
+
+    expect(ledger.length).toBe(rewardAccounts.length);
+
+    for (const entry of ledger) {
+      if (entry.projectId === null) {
+        continue;
+      }
+
+      const account = accountByRewardAccountId.get(entry.rewardAccountId);
+      const project = projectById.get(entry.projectId);
+
+      expect(account).toBeDefined();
+      expect(project).toBeDefined();
+      expect(project!.clientId).toBe(account!.userId);
+    }
+  });
+});
