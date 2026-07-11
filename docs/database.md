@@ -252,6 +252,7 @@ The steps below require a reachable Postgres instance and were **not** run autom
    ```bash
    npm run db:seed
    ```
+   The seed deletes and recreates the demo data graph on every run, so it refuses to start unless the target is explicitly safe (see `prisma/seed-guard.ts`): it always aborts when `NODE_ENV=production`, and otherwise requires `NODE_ENV` to be `development` or `test`. If neither applies to your setup (e.g. a shell with no `NODE_ENV` set), either export `NODE_ENV=development` or set `SEED_ALLOW_DESTRUCTIVE=true` before running the command above.
 5. **Expected outcome**: `migrate dev` reports the migration as applied with no drift, and `db:seed` logs `Seed complete.` with no errors. Verify with any Postgres client (e.g. `psql`, Prisma Studio) that stable rows (permissions, admin user, system config) and the demo graph (clients, requests, projects, conversations, messages, reward accounts, ledger entries) exist.
 
 If step 3 or step 4 fails for any reason other than a connection error, treat it as a real bug — the offline gates (schema validity, seed builder unit tests, `tsc`, `lint`) have already passed; the only untested surface at that point is the live database interaction itself.
@@ -261,6 +262,7 @@ If step 3 or step 4 fails for any reason other than a connection error, treat it
 - [ ] Every model in `prisma/schema.prisma` appears in the ER diagram above, with a row in the Table Reference.
 - [ ] No phantom models exist in this document that are not in the schema.
 - [ ] `DATABASE_URL` matches the compose credentials (or your own Postgres) before running `migrate dev`.
+- [ ] `NODE_ENV` is `development`/`test`, or `SEED_ALLOW_DESTRUCTIVE=true` is set, before running `db:seed` (the seed refuses non-dev/test targets by default and always refuses production).
 - [ ] `npm run db:seed` completes with `Seed complete.` and no errors.
 
 ## Next step

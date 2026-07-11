@@ -42,6 +42,7 @@ import {
   type SeedSystemConfig,
   type SeedUser,
 } from "./seed-data";
+import { assertSeedTargetIsSafe, redactDatabaseUrl } from "./seed-guard";
 
 const adapter = new PrismaPg(process.env.DATABASE_URL!);
 const prisma = new PrismaClient({ adapter });
@@ -196,7 +197,8 @@ async function seedDemoGraph({
 }
 
 async function main(): Promise<void> {
-  console.log("Seeding database...");
+  assertSeedTargetIsSafe(process.env);
+  console.log(`Seeding database at ${redactDatabaseUrl(process.env.DATABASE_URL)}...`);
 
   const permissions = buildBasePermissions();
   const rolePermissions = buildRolePermissions(permissions);
