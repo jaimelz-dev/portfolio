@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files (real secrets stay out; the template is tracked)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -43,3 +44,5 @@ next-env.d.ts
 # AI
 .claude
 /lib/generated/prisma
+.atl
+.codegraph
